@@ -1,9 +1,8 @@
 # ⚡ Shelly Hub — Local Dashboard for Shelly Devices
 
 An elegant, 100% offline local dashboard to manage all your Shelly devices without needing to remember their IP addresses.
+<img width="1378" height="1216" alt="image" src="https://github.com/user-attachments/assets/c2284ba6-9b7b-435b-9996-993a46f94668" />
 
-![Shelly Hub Dashboard](https://raw.githubusercontent.com/shelly-hub/shelly-hub/main/images/preview.png)
-*(Note: Please add a preview screenshot of your dashboard here for the challenge)*
 
 ---
 
