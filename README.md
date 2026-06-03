@@ -22,11 +22,9 @@ Shelly devices are incredible because they have a built-in web server and open l
 
 ### 📸 Installation & Setup
 
-> **[IT] GUIDA PER GLI SCREENSHOT DELLA CHALLENGE**
-> Per partecipare alla sfida, devi fare **due screenshot**:
-> 1. Apri `index-example.html` (o `index.html` dopo aver aggiunto i tuoi device veri) e fai uno screenshot alla dashboard principale piena di device.
-> 2. Clicca su "Add Device" e fai uno screenshot alla pagina in cui si inseriscono i dati.
-> Questi due screenshot andranno caricati direttamente sul forum Shelly Community quando crei il tuo post, e aggiunti nella tua cartella su GitHub (sovrascrivendo l'eventuale `images/preview.png`).
+<img width="1391" height="1222" alt="image" src="https://github.com/user-attachments/assets/c9b0a4a9-53a2-4cdf-8728-0ce0672666e5" />
+
+<img width="892" height="1260" alt="image" src="https://github.com/user-attachments/assets/564c81bb-359f-402e-ba10-b3fd502b8a8b" />
 
 1. **Set Static IPs:** Set a static IP for your Shelly devices (either via the Shelly app, the device's web UI, or via DHCP reservation on your router).
 2. **Download Shelly Hub:** Clone or download this repository.
