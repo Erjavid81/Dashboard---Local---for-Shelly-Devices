@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shelly Hub — Your Smart Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ─── RESET & BASE ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --shelly-orange:  #FF6B00;
+    --shelly-orange2: #FF8C33;
+    --shelly-blue:    #0D1B2A;
+    --shelly-blue2:   #152438;
+    --shelly-blue3:   #1E3050;
+    --shelly-blue4:   #243A5E;
+    --shelly-text:    #E8EFF8;
+    --shelly-muted:   #7A94B4;
+    --shelly-border:  rgba(255,255,255,0.08);
+    --shelly-glass:   rgba(30,48,80,0.55);
+    --radius:         14px;
+    --radius-lg:      22px;
+    --transition:     0.25s cubic-bezier(.4,0,.2,1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--shelly-blue);
+    color: var(--shelly-text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── BACKGROUND MESH ──────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 700px 500px at 10% 15%, rgba(255,107,0,0.10) 0%, transparent 70%),
+      radial-gradient(ellipse 600px 600px at 85% 80%, rgba(13,56,120,0.35) 0%, transparent 70%),
+      radial-gradient(ellipse 400px 300px at 60% 30%, rgba(30,48,80,0.4) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ─── GRID TEXTURE ─────────────────────────────────────────── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  .page-wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+
+  /* ─── HEADER ───────────────────────────────────────────────── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--shelly-border);
+    gap: 16px; flex-wrap: wrap;
+    animation: fadeDown 0.6s both;
+  }
+
+  .logo-area { display: flex; align-items: center; gap: 16px; }
+
+  .logo-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--shelly-orange), #FF3D00);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 0 24px rgba(255,107,0,0.4);
+    flex-shrink: 0;
+  }
+
+  .logo-text h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+
+  .logo-text h1 span { color: var(--shelly-orange); }
+
+  .logo-text p {
+    font-size: 12px; color: var(--shelly-muted);
+    font-weight: 300; margin-top: 2px;
+  }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  
+  .lang-switcher { display: flex; gap: 4px; background: var(--shelly-glass); border: 1px solid var(--shelly-border); border-radius: 8px; padding: 4px; backdrop-filter: blur(10px); }
+  .lang-btn { background: transparent; border: none; color: var(--shelly-muted); font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: var(--transition); }
+  .lang-btn:hover { color: var(--shelly-text); }
+  .lang-btn.active { background: var(--shelly-orange); color: white; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: var(--transition);
+    border: none; text-decoration: none;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--shelly-orange), #FF4500);
+    color: white;
+    box-shadow: 0 4px 18px rgba(255,107,0,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,107,0,0.5); }
+
+  .btn-ghost {
+    background: var(--shelly-glass);
+    color: var(--shelly-text);
+    border: 1px solid var(--shelly-border);
+    backdrop-filter: blur(10px);
+  }
+  .btn-ghost:hover { background: var(--shelly-blue3); border-color: rgba(255,255,255,0.15); }
+
+  /* ─── STATS BAR ────────────────────────────────────────────── */
+  .stats-bar {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    padding: 20px 0;
+    animation: fadeDown 0.6s 0.1s both;
+  }
+
+  .stat-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--shelly-glass);
+    border: 1px solid var(--shelly-border);
+    backdrop-filter: blur(12px);
+    border-radius: 50px;
+    padding: 8px 16px 8px 12px;
+    font-size: 13px;
+    transition: var(--transition);
+  }
+  .stat-pill:hover { border-color: rgba(255,107,0,0.3); }
+
+  .stat-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--shelly-orange);
+    box-shadow: 0 0 8px rgba(255,107,0,0.7);
+    animation: pulse 2s infinite;
+  }
+  .stat-pill .num { font-family: 'Syne', sans-serif; font-weight: 700; color: white; }
+  .stat-pill .lbl { color: var(--shelly-muted); }
+
+  /* ─── SEARCH & FILTER ──────────────────────────────────────── */
+  .toolbar {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    padding: 18px 0;
+    animation: fadeDown 0.6s 0.15s both;
+  }
+
+  .search-box {
+    position: relative; flex: 1; min-width: 220px; max-width: 360px;
+  }
+
+  .search-box input {
+    width: 100%;
+    background: var(--shelly-glass);
+    border: 1px solid var(--shelly-border);
+    backdrop-filter: blur(12px);
+    border-radius: 10px;
+    padding: 10px 16px 10px 40px;
+    color: var(--shelly-text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    transition: var(--transition);
+    outline: none;
+  }
+  .search-box input:focus { border-color: rgba(255,107,0,0.5); box-shadow: 0 0 0 3px rgba(255,107,0,0.1); }
+  .search-box input::placeholder { color: var(--shelly-muted); }
+
+  .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--shelly-muted); font-size: 16px;
+    pointer-events: none;
+  }
+
+  /* ─── CATEGORY TABS ────────────────────────────────────────── */
+  .cat-tabs {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 0 0 8px;
+    animation: fadeDown 0.6s 0.2s both;
+  }
+
+  .cat-tab {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 16px;
+    background: var(--shelly-glass);
+    border: 1px solid var(--shelly-border);
+    backdrop-filter: blur(10px);
+    border-radius: 50px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: var(--transition);
+    color: var(--shelly-muted);
+    user-select: none;
+  }
+  .cat-tab:hover { color: var(--shelly-text); border-color: rgba(255,255,255,0.15); }
+
+  .cat-tab.active {
+    background: linear-gradient(135deg, rgba(255,107,0,0.25), rgba(255,69,0,0.15));
+    border-color: rgba(255,107,0,0.5);
+    color: white;
+    box-shadow: 0 0 16px rgba(255,107,0,0.15);
+  }
+
+  .cat-count {
+    background: rgba(255,107,0,0.25);
+    color: var(--shelly-orange2);
+    border-radius: 50px;
+    padding: 1px 7px;
+    font-size: 11px; font-weight: 700;
+  }
+  .cat-tab.active .cat-count { background: rgba(255,107,0,0.4); }
+
+  /* ─── SECTION HEADER ───────────────────────────────────────── */
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin: 28px 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--shelly-border);
+  }
+
+  .section-icon {
+    width: 38px; height: 38px;
+    background: rgba(255,107,0,0.15);
+    border: 1px solid rgba(255,107,0,0.3);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .section-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px; font-weight: 700;
+  }
+
+  .section-header .sec-count {
+    margin-left: auto;
+    font-size: 12px; color: var(--shelly-muted);
+  }
+
+  /* ─── DEVICE GRID ──────────────────────────────────────────── */
+  .device-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* ─── DEVICE CARD ──────────────────────────────────────────── */
+  .device-card {
+    background: var(--shelly-glass);
+    border: 1px solid var(--shelly-border);
+    backdrop-filter: blur(16px);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+    animation: cardIn 0.5s both;
+    text-decoration: none;
+    display: block;
+    color: inherit;
+  }
+
+  .device-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent, var(--shelly-orange)), transparent);
+    opacity: 0; transition: var(--transition);
+  }
+
+  .device-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255,255,255,0.15);
+    box-shadow: 0 20px 48px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,107,0,0.1);
+  }
+  .device-card:hover::before { opacity: 1; }
+
+  .card-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .device-img-wrap {
+    width: 58px; height: 58px;
+    background: var(--shelly-blue3);
+    border: 1px solid var(--shelly-border);
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; flex-shrink: 0;
+  }
+
+  .device-img-wrap img {
+    width: 100%; height: 100%; object-fit: contain;
+    padding: 6px;
+  }
+
+  .device-img-wrap .model-fallback {
+    font-size: 24px; line-height: 1;
+  }
+
+  .card-badge {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 11px; font-weight: 600;
+    background: rgba(255,107,0,0.15);
+    border: 1px solid rgba(255,107,0,0.25);
+    color: var(--shelly-orange2);
+    white-space: nowrap;
+  }
+
+  .card-body { }
+
+  .device-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 4px; line-height: 1.3;
+  }
+
+  .device-model {
+    font-size: 12px; color: var(--shelly-muted);
+    font-weight: 400; margin-bottom: 12px;
+  }
+
+  .device-ip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--shelly-border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+    color: var(--shelly-orange2);
+    letter-spacing: 0.5px;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .device-ip svg { flex-shrink: 0; opacity: 0.6; }
+
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .device-room {
+    font-size: 12px; color: var(--shelly-muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  .open-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(255,107,0,0.15);
+    border: 1px solid rgba(255,107,0,0.3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px; font-weight: 600;
+    color: var(--shelly-orange2);
+    transition: var(--transition);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .open-btn:hover { background: rgba(255,107,0,0.3); }
+
+  /* ─── EMPTY STATE ──────────────────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--shelly-muted);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 18px; margin-bottom: 8px; color: var(--shelly-text); }
+  .empty-state p { font-size: 14px; max-width: 320px; margin: 0 auto 20px; }
+
+  /* ─── VIEW TOGGLE ──────────────────────────────────────────── */
+  .view-btns { display: flex; gap: 4px; background: var(--shelly-blue3); border-radius: 8px; padding: 3px; }
+  .view-btn {
+    width: 32px; height: 32px; border: none; border-radius: 6px;
+    background: transparent; color: var(--shelly-muted);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: var(--transition); font-size: 14px;
+  }
+  .view-btn.active { background: var(--shelly-blue4); color: white; }
+
+  /* ─── LIST VIEW ────────────────────────────────────────────── */
+  .device-grid.list-view {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .device-grid.list-view .device-card {
+    padding: 14px 20px;
+  }
+
+  .device-grid.list-view .card-top { margin-bottom: 0; align-items: center; }
+  .device-grid.list-view .card-body { display: flex; align-items: center; flex: 1; gap: 16px; margin-left: 14px; }
+  .device-grid.list-view .device-model { margin-bottom: 0; }
+  .device-grid.list-view .device-ip { margin-bottom: 0; width: auto; }
+  .device-grid.list-view .card-footer { flex: 1; justify-content: flex-end; }
+  .device-grid.list-view .device-name { font-size: 14px; margin-bottom: 2px; }
+
+  .device-grid.list-view .card-top { flex: 1; }
+  .device-grid.list-view .inner-row { display: flex; align-items: center; width: 100%; gap: 16px; }
+
+  /* ─── FOOTER ───────────────────────────────────────────────── */
+  footer {
+    margin-top: 60px; padding: 24px 0;
+    border-top: 1px solid var(--shelly-border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    font-size: 12px; color: var(--shelly-muted);
+  }
+
+  footer a { color: var(--shelly-orange2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ─── ANIMATIONS ───────────────────────────────────────────── */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(18px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%       { transform: scale(1.3); opacity: 0.6; }
+  }
+
+  /* ─── TOAST NOTIFICATION ───────────────────────────────────── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--shelly-blue3);
+    border: 1px solid rgba(255,107,0,0.4);
+    border-radius: 12px;
+    padding: 12px 18px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: slideIn 0.3s both;
+    z-index: 100;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(120%); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
+  }
+
+  /* ─── RESPONSIVE ───────────────────────────────────────────── */
+  @media (max-width: 640px) {
+    .stats-bar { gap: 8px; }
+    .stat-pill { padding: 6px 12px 6px 10px; font-size: 12px; }
+    .device-grid { grid-template-columns: 1fr; }
+    .logo-text h1 { font-size: 18px; }
+  }
+
+  /* ─── NO RESULTS ───────────────────────────────────────────── */
+  #no-results { display: none; }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">
+        <h1 data-i18n="app.title"><span>Shelly</span> Hub</h1>
+        <p data-i18n="app.subtitle">Your Local Smart Home Control Panel</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="lang-switcher">
+        <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+        <button class="lang-btn" data-lang="it" onclick="setLanguage('it')">IT</button>
+        <button class="lang-btn" data-lang="de" onclick="setLanguage('de')">DE</button>
+        <button class="lang-btn" data-lang="es" onclick="setLanguage('es')">ES</button>
+        <button class="lang-btn" data-lang="fr" onclick="setLanguage('fr')">FR</button>
+      </div>
+      <a href="add-device.html" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="btn.addDevice">Add Device</span>
+      </a>
+      <a href="https://home.shelly.cloud" target="_blank" class="btn btn-ghost" data-i18n="btn.cloud">
+        ☁️ Shelly Cloud
+      </a>
+    </div>
+  </header>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar" id="stats-bar">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" data-i18n="search.placeholder" placeholder="Search device, room, IP…">
+    </div>
+    <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+      <span style="font-size:12px; color:var(--shelly-muted);" data-i18n="view.label">View:</span>
+      <div class="view-btns">
+        <button class="view-btn active" id="grid-btn" title="Griglia" onclick="setView('grid')">⊞</button>
+        <button class="view-btn" id="list-btn" title="Lista" onclick="setView('list')">☰</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORY TABS -->
+  <div class="cat-tabs" id="cat-tabs">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- CONTENT AREA -->
+  <div id="content-area">
+    <!-- populated by JS -->
+  </div>
+
+  <div id="no-results" class="empty-state">
+    <div class="empty-icon">🔍</div>
+    <h3 data-i18n="empty.title">No results</h3>
+    <p data-i18n="empty.desc">Try another search term or change category.</p>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span data-i18n="footer.desc">Shelly Hub • Local Smart Home Dashboard</span>
+    <span>
+      <a href="add-device.html" data-i18n="footer.manage">Manage devices</a> ·
+      <a href="https://shelly.cloud" target="_blank">shelly.cloud</a> ·
+      <a href="https://community.shelly.cloud" target="_blank" data-i18n="footer.community">Community</a>
+    </span>
+  </footer>
+</div>
+
+<!-- JS -->
+<script src="translations.js"></script>
+<script src="devices-example.js"></script>
+<script>
+// ── STATE ──────────────────────────────────────────────────────
+let currentCategory = 'all';
+let currentView = localStorage.getItem('shellyView') || 'grid';
+let searchQuery = '';
+
+// ── INIT ───────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Set active lang btn
+  const lBtn = document.querySelector(`.lang-btn[data-lang="${currentLang}"]`);
+  if (lBtn) lBtn.classList.add('active');
+
+  renderStats();
+  renderCatTabs();
+  renderContent();
+  setView(currentView, false);
+
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    searchQuery = e.target.value.toLowerCase().trim();
+    renderContent();
+  });
+});
+
+// Override setLanguage to also re-render dynamic content
+const originalSetLanguage = setLanguage;
+setLanguage = function(lang) {
+  originalSetLanguage(lang);
+  renderStats();
+  renderCatTabs();
+  renderContent();
+};
+
+// ── HELPERS ────────────────────────────────────────────────────
+function getFilteredDevices() {
+  return SHELLY_DEVICES.filter(d => {
+    const matchCat = currentCategory === 'all' || d.category === currentCategory;
+    const matchSearch = !searchQuery || [d.name, d.model, d.ip, d.room, d.category]
+      .some(v => (v || '').toLowerCase().includes(searchQuery));
+    return matchCat && matchSearch;
+  });
+}
+
+function modelEmoji(model) {
+  const m = (model || '').toLowerCase();
+  if (m.includes('dimmer'))   return '💡';
+  if (m.includes('rgbw') || m.includes('bulb') || m.includes('duo') || m.includes('vintage')) return '🌈';
+  if (m.includes('trv'))      return '🌡️';
+  if (m.includes('plug'))     return '🔌';
+  if (m.includes('3em') || m.includes(' em')) return '📊';
+  if (m.includes('pm'))       return '⚡';
+  if (m.includes('flood'))    return '💧';
+  if (m.includes('smoke'))    return '🚨';
+  if (m.includes('door') || m.includes('window')) return '🚪';
+  if (m.includes('motion'))   return '👁️';
+  if (m.includes('gas'))      return '⚠️';
+  if (m.includes('2.5') || m.includes('2pm') || m.includes('roller')) return '⬆️';
+  return '⚙️';
+}
+
+// ── STATS BAR ──────────────────────────────────────────────────
+function renderStats() {
+  const total = SHELLY_DEVICES.length;
+  const cats  = [...new Set(SHELLY_DEVICES.map(d => d.category))].length;
+  const rooms = [...new Set(SHELLY_DEVICES.map(d => d.room).filter(Boolean))].length;
+  
+  const dict = TRANSLATIONS[currentLang];
+
+  const bar = document.getElementById('stats-bar');
+  bar.innerHTML = `
+    <div class="stat-pill"><div class="stat-dot"></div><span class="num">${total}</span><span class="lbl">${dict['stat.devices']}</span></div>
+    <div class="stat-pill"><span class="num">${cats}</span><span class="lbl">${dict['stat.categories']}</span></div>
+    <div class="stat-pill"><span class="num">${rooms}</span><span class="lbl">${dict['stat.rooms']}</span></div>
+    <div class="stat-pill" style="margin-left:auto; background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.25); cursor:pointer;" onclick="pingAll()">
+      <span style="color:#22c55e; font-size:11px;">${dict['lbl.online']}</span>
+      <span class="lbl">${dict['btn.openAll']}</span>
+    </div>
+  `;
+}
+
+// ── CATEGORY TABS ──────────────────────────────────────────────
+function renderCatTabs() {
+  const counts = {};
+  SHELLY_DEVICES.forEach(d => { counts[d.category] = (counts[d.category] || 0) + 1; });
+  const dict = TRANSLATIONS[currentLang];
+
+  const tabs = document.getElementById('cat-tabs');
+  let html = `<button class="cat-tab${currentCategory==='all'?' active':''}" onclick="setCategory('all')">
+    <span>🏠</span> ${dict['cat.all']} <span class="cat-count">${SHELLY_DEVICES.length}</span>
+  </button>`;
+
+  Object.entries(CATEGORIES).forEach(([key, cat]) => {
+    if (!counts[key]) return;
+    const catLabel = dict['cat.' + key] || cat.label;
+    html += `<button class="cat-tab${currentCategory===key?' active':''}" onclick="setCategory('${key}')">
+      <span>${cat.emoji}</span> ${catLabel} <span class="cat-count">${counts[key]}</span>
+    </button>`;
+  });
+
+  tabs.innerHTML = html;
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  renderCatTabs();
+  renderContent();
+}
+
+// ── CONTENT RENDER ─────────────────────────────────────────────
+function renderContent() {
+  const devices = getFilteredDevices();
+  const noRes   = document.getElementById('no-results');
+  const content = document.getElementById('content-area');
+  const dict = TRANSLATIONS[currentLang];
+
+  if (devices.length === 0) {
+    content.innerHTML = '';
+    noRes.style.display = 'block';
+    return;
+  }
+  noRes.style.display = 'none';
+
+  // Group by category when showing ALL
+  if (currentCategory === 'all' && !searchQuery) {
+    let html = '';
+    const grouped = {};
+    devices.forEach(d => {
+      if (!grouped[d.category]) grouped[d.category] = [];
+      grouped[d.category].push(d);
+    });
+
+    Object.entries(grouped).forEach(([cat, devs]) => {
+      const catInfo = CATEGORIES[cat] || { label: cat, emoji: '⚙️' };
+      const catLabel = dict['cat.' + cat] || catInfo.label;
+      html += `
+        <div class="section-header">
+          <div class="section-icon">${catInfo.emoji}</div>
+          <h2>${catLabel}</h2>
+          <span class="sec-count">${devs.length} ${dict['section.deviceCount']}</span>
+        </div>
+        <div class="device-grid${currentView === 'list' ? ' list-view' : ''}" id="grid-${cat}">
+          ${devs.map((d,i) => deviceCard(d, i, dict)).join('')}
+        </div>
+      `;
+    });
+    content.innerHTML = html;
+  } else {
+    const title = searchQuery ? dict['section.results'] : (dict['cat.' + currentCategory] || CATEGORIES[currentCategory]?.label);
+    const icon = searchQuery ? '🔍' : (CATEGORIES[currentCategory]?.emoji || '⚙️');
+    
+    content.innerHTML = `
+      <div class="section-header">
+        <div class="section-icon">${icon}</div>
+        <h2>${title}</h2>
+        <span class="sec-count">${devices.length} ${dict['section.found']}</span>
+      </div>
+      <div class="device-grid${currentView === 'list' ? ' list-view' : ''}">
+        ${devices.map((d,i) => deviceCard(d, i, dict)).join('')}
+      </div>
+    `;
+  }
+}
+
+// ── DEVICE CARD HTML ───────────────────────────────────────────
+function deviceCard(device, index, dict) {
+  const delay = (index % 12) * 50;
+  const catInfo = CATEGORIES[device.category] || { emoji: '⚙️' };
+  const emoji = modelEmoji(device.model);
+  const accentColor = device.color || 'var(--shelly-orange)';
+
+  const imgTag = `
+    <div class="device-img-wrap">
+      <img src="${device.image || ''}" alt="${device.model}"
+           onerror="this.parentElement.innerHTML='<span class=\\'model-fallback\\'>${emoji}</span>'"
+           loading="lazy">
+    </div>
+  `;
+
+  return `
+    <div class="device-card" style="--accent: ${accentColor}; animation-delay: ${delay}ms"
+         onclick="openDevice('${device.ip}', '${device.name}')">
+      <div class="card-top">
+        ${imgTag}
+        <div class="card-badge">${catInfo.emoji} ${device.model}</div>
+      </div>
+      <div class="card-body">
+        <div class="device-name">${device.name}</div>
+        <div class="device-model">${device.model}</div>
+        <div class="device-ip">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          http://${device.ip}
+        </div>
+        <div class="card-footer">
+          <div class="device-room">📍 ${device.room || '—'}</div>
+          <div class="open-btn">${dict['card.open']}</div>
+        </div>
+      </div>
+      ${device.notes ? `<div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--shelly-border); font-size:11px; color:var(--shelly-muted);">💬 ${device.notes}</div>` : ''}
+    </div>
+  `;
+}
+
+// ── OPEN DEVICE ────────────────────────────────────────────────
+function openDevice(ip, name) {
+  const url = `http://${ip}`;
+  const dict = TRANSLATIONS[currentLang];
+  // Copy IP to clipboard
+  navigator.clipboard?.writeText(ip).catch(() => {});
+
+  // Show toast
+  showToast(`${dict['toast.opening']} ${name}…`);
+
+  setTimeout(() => { window.open(url, '_blank'); }, 300);
+}
+
+function pingAll() {
+  const dict = TRANSLATIONS[currentLang];
+  showToast(dict['toast.openingAll']);
+  getFilteredDevices().forEach((d, i) => {
+    setTimeout(() => window.open(`http://${d.ip}`, '_blank'), i * 200);
+  });
+}
+
+// ── VIEW TOGGLE ────────────────────────────────────────────────
+function setView(view, save = true) {
+  currentView = view;
+  if (save) localStorage.setItem('shellyView', view);
+
+  document.getElementById('grid-btn').classList.toggle('active', view === 'grid');
+  document.getElementById('list-btn').classList.toggle('active', view === 'list');
+
+  document.querySelectorAll('.device-grid').forEach(g => {
+    g.classList.toggle('list-view', view === 'list');
+  });
+}
+
+// ── TOAST ──────────────────────────────────────────────────────
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `⚡ ${msg}`;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2200);
+}
+</script>
+</body>
+</html>

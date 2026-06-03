@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Devices — Shelly Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --shelly-orange:  #FF6B00;
+    --shelly-orange2: #FF8C33;
+    --shelly-blue:    #0D1B2A;
+    --shelly-blue2:   #152438;
+    --shelly-blue3:   #1E3050;
+    --shelly-blue4:   #243A5E;
+    --shelly-text:    #E8EFF8;
+    --shelly-muted:   #7A94B4;
+    --shelly-border:  rgba(255,255,255,0.08);
+    --shelly-glass:   rgba(30,48,80,0.55);
+    --radius:         14px;
+    --radius-lg:      22px;
+    --transition:     0.25s cubic-bezier(.4,0,.2,1);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--shelly-blue);
+    color: var(--shelly-text);
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 90% 10%, rgba(255,107,0,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 500px at 5% 90%, rgba(13,56,120,0.3) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  .page-wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 0 24px 60px; }
+
+  /* ─── HEADER ── */
+  header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--shelly-border);
+    flex-wrap: wrap;
+    animation: fadeDown 0.5s both;
+  }
+
+  .back-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px;
+    background: var(--shelly-glass);
+    border: 1px solid var(--shelly-border);
+    backdrop-filter: blur(10px);
+    border-radius: 10px;
+    font-size: 13px; color: var(--shelly-text);
+    cursor: pointer; transition: var(--transition);
+    text-decoration: none;
+  }
+  .back-btn:hover { border-color: rgba(255,255,255,0.15); transform: translateX(-2px); }
+
+  .header-title { flex: 1; }
+  .header-title h1 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .header-title h1 span { color: var(--shelly-orange); }
+  .header-title p { font-size: 13px; color: var(--shelly-muted); margin-top: 3px; }
+
+  .lang-switcher { display: flex; gap: 4px; background: var(--shelly-glass); border: 1px solid var(--shelly-border); border-radius: 8px; padding: 4px; backdrop-filter: blur(10px); }
+  .lang-btn { background: transparent; border: none; color: var(--shelly-muted); font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: var(--transition); }
+  .lang-btn:hover { color: var(--shelly-text); }
+  .lang-btn.active { background: var(--shelly-orange); color: white; }
+
+  /* ─── COLUMNS ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    margin-top: 32px;
+  }
+
+  @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ─── PANEL ── */
+  .panel {
+    background: var(--shelly-glass);
+    border: 1px solid var(--shelly-border);
+    backdrop-filter: blur(16px);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    animation: fadeUp 0.5s 0.1s both;
+  }
+
+  .panel-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--shelly-border);
+  }
+
+  .panel-icon {
+    width: 36px; height: 36px;
+    background: rgba(255,107,0,0.15);
+    border: 1px solid rgba(255,107,0,0.25);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .panel-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+  .panel-sub   { font-size: 12px; color: var(--shelly-muted); margin-top: 2px; }
+
+  /* ─── FORM ── */
+  .form-group { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 12px; font-weight: 600;
+    color: var(--shelly-muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    margin-bottom: 7px;
+  }
+
+  input[type=text], input[type=url], select, textarea {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--shelly-border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--shelly-text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    transition: var(--transition);
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  input[type=text]:focus, input[type=url]:focus, select:focus, textarea:focus {
+    border-color: rgba(255,107,0,0.5);
+    box-shadow: 0 0 0 3px rgba(255,107,0,0.1);
+  }
+
+  input::placeholder { color: var(--shelly-muted); }
+  select option { background: var(--shelly-blue2); }
+
+  textarea { resize: vertical; min-height: 72px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
+
+  .ip-preview {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(255,107,0,0.08);
+    border: 1px solid rgba(255,107,0,0.2);
+    border-radius: 8px;
+    font-size: 12px; color: var(--shelly-orange2);
+    font-family: 'Courier New', monospace;
+  }
+
+  /* ─── COLOR PICKER ── */
+  .color-row {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;
+  }
+
+  .color-swatch {
+    width: 28px; height: 28px; border-radius: 8px;
+    cursor: pointer; border: 2px solid transparent;
+    transition: var(--transition);
+  }
+  .color-swatch.selected { border-color: white; transform: scale(1.15); }
+
+  input[type=color] { width: 36px; height: 28px; border-radius: 8px; border: 1px solid var(--shelly-border); padding: 2px; background: var(--shelly-blue3); cursor: pointer; }
+
+  /* ─── SUBMIT BUTTONS ── */
+  .form-actions {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    margin-top: 24px; padding-top: 20px;
+    border-top: 1px solid var(--shelly-border);
+  }
+
+  .btn-save {
+    flex: 1;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, var(--shelly-orange), #FF4500);
+    color: white; border: none; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: var(--transition);
+    box-shadow: 0 4px 18px rgba(255,107,0,0.3);
+  }
+  .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,107,0,0.45); }
+
+  .btn-clear {
+    padding: 12px 16px;
+    background: var(--shelly-blue3);
+    border: 1px solid var(--shelly-border);
+    color: var(--shelly-muted);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    cursor: pointer; transition: var(--transition);
+  }
+  .btn-clear:hover { color: var(--shelly-text); border-color: rgba(255,255,255,0.15); }
+
+  /* ─── DEVICE LIST (right panel) ── */
+  .device-list-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--shelly-border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    cursor: pointer; transition: var(--transition);
+    position: relative;
+  }
+  .device-list-item:hover { border-color: rgba(255,107,0,0.3); background: rgba(255,107,0,0.05); }
+
+  .dli-emoji { font-size: 20px; flex-shrink: 0; }
+
+  .dli-info { flex: 1; min-width: 0; }
+  .dli-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dli-ip   { font-size: 11px; color: var(--shelly-orange2); font-family: monospace; }
+
+  .dli-actions { display: flex; gap: 6px; opacity: 0; transition: var(--transition); }
+  .device-list-item:hover .dli-actions { opacity: 1; }
+
+  .dli-btn {
+    width: 28px; height: 28px; border-radius: 7px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; cursor: pointer; transition: var(--transition);
+  }
+  .dli-open { background: rgba(255,107,0,0.15); color: var(--shelly-orange2); }
+  .dli-open:hover { background: rgba(255,107,0,0.3); }
+  .dli-del { background: rgba(239,68,68,0.12); color: #EF4444; }
+  .dli-del:hover { background: rgba(239,68,68,0.25); }
+
+  /* ─── ANIMATIONS ── */
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(14px);  } to { opacity:1; transform:translateY(0); } }
+
+  /* ─── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--shelly-blue3); border: 1px solid rgba(255,107,0,0.4);
+    border-radius: 12px; padding: 12px 18px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: slideIn 0.3s both; z-index: 100;
+  }
+  @keyframes slideIn { from { transform:translateX(120%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+
+  .info-box {
+    background: rgba(255,107,0,0.06);
+    border: 1px solid rgba(255,107,0,0.2);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 13px; color: var(--shelly-muted);
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+  .info-box strong { color: var(--shelly-orange2); }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header>
+    <a href="index.html" class="back-btn" data-i18n="btn.back">← Dashboard</a>
+    <div class="header-title">
+      <h1 data-i18n="add.title">Manage <span>Devices</span></h1>
+      <p data-i18n="add.subtitle">Configure your Shelly devices — Static IP, category, room</p>
+    </div>
+    <div class="lang-switcher">
+      <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+      <button class="lang-btn" data-lang="it" onclick="setLanguage('it')">IT</button>
+      <button class="lang-btn" data-lang="de" onclick="setLanguage('de')">DE</button>
+      <button class="lang-btn" data-lang="es" onclick="setLanguage('es')">ES</button>
+      <button class="lang-btn" data-lang="fr" onclick="setLanguage('fr')">FR</button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- LEFT: FORM -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-icon">➕</div>
+          <div>
+            <div class="panel-title" data-i18n="add.panel1.title">New Device</div>
+            <div class="panel-sub" data-i18n="add.panel1.sub">Fill the form to save the device instantly</div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <strong data-i18n="add.info.how">How it works:</strong> <span data-i18n="add.info.desc">This form saves the device directly to your browser memory. First, assign a static IP to your Shelly.</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label data-i18n="lbl.name">Device name *</label>
+            <input type="text" id="f-name" placeholder="es. Tapparella Salotto">
+          </div>
+          <div class="form-group">
+            <label data-i18n="lbl.room">Room</label>
+            <input type="text" id="f-room" placeholder="es. Soggiorno">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label data-i18n="lbl.model">Shelly Model *</label>
+            <select id="f-model">
+              <option value="">...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="lbl.category">Category *</label>
+            <select id="f-category">
+              <option value="">...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="lbl.ip">Static IP Address *</label>
+          <input type="text" id="f-ip" placeholder="es. 192.168.1.105" oninput="updatePreview()">
+          <div class="ip-preview" id="ip-preview">🔗 http://<span id="ip-span">—</span></div>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="lbl.image">Image (path in images/ folder)</label>
+          <input type="text" id="f-image" placeholder="images/shelly-2pm.png">
+          <div style="font-size:11px; color:var(--shelly-muted); margin-top:5px;" data-i18n="lbl.imageDesc">
+            Download images from shelly.com and save them in the images/ folder
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="lbl.color">Badge Color</label>
+          <div class="color-row" id="color-swatches">
+            <div class="color-swatch selected" style="background:#FF6B00" data-color="#FF6B00" onclick="selectColor('#FF6B00', this)" title="Orange"></div>
+            <div class="color-swatch" style="background:#22C55E" data-color="#22C55E" onclick="selectColor('#22C55E', this)" title="Green"></div>
+            <div class="color-swatch" style="background:#FACC15" data-color="#FACC15" onclick="selectColor('#FACC15', this)" title="Yellow"></div>
+            <div class="color-swatch" style="background:#EF4444" data-color="#EF4444" onclick="selectColor('#EF4444', this)" title="Red"></div>
+            <div class="color-swatch" style="background:#06B6D4" data-color="#06B6D4" onclick="selectColor('#06B6D4', this)" title="Cyan"></div>
+            <div class="color-swatch" style="background:#8B5CF6" data-color="#8B5CF6" onclick="selectColor('#8B5CF6', this)" title="Purple"></div>
+            <input type="color" value="#FF6B00" id="custom-color" onchange="selectColor(this.value, null)" title="Custom">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="lbl.notes">Notes (optional)</label>
+          <textarea id="f-notes" placeholder="..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-save" onclick="saveDevice()" data-i18n="btn.save">⚡ Save Device</button>
+          <button class="btn-clear" onclick="clearForm()" data-i18n="btn.clear">✕ Clear</button>
+        </div>
+      </div>
+
+      <!-- ISTRUZIONI IP FISSO -->
+      <div class="panel" style="margin-top:20px; animation-delay: 0.2s;">
+        <div class="panel-header">
+          <div class="panel-icon">🌐</div>
+          <div>
+            <div class="panel-title" data-i18n="add.ip.title">How to assign a Static IP</div>
+            <div class="panel-sub" data-i18n="add.ip.sub">Three methods, from simplest to most reliable</div>
+          </div>
+        </div>
+
+        <div style="font-size:13px; line-height:1.8; color:var(--shelly-muted);">
+          <p style="margin-bottom:12px;"><strong style="color:var(--shelly-text);" data-i18n="add.ip.m1">Method 1 — Shelly App</strong><br>
+          <span data-i18n="add.ip.m1d">Shelly App → select device → ⚙️ Settings → Internet and Security → WiFi → Static IP</span></p>
+
+          <p style="margin-bottom:12px;"><strong style="color:var(--shelly-text);" data-i18n="add.ip.m2">Method 2 — Device Web Page</strong><br>
+          <span data-i18n="add.ip.m2d">Open http://<current-ip> → Network → Static IP → enter IP, gateway, subnet</span></p>
+
+          <p><strong style="color:var(--shelly-text);" data-i18n="add.ip.m3">Method 3 — DHCP reservation (recommended)</strong><br>
+          <span data-i18n="add.ip.m3d">From router: find device by MAC address → always assign the same IP.</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: DEVICE LIST -->
+    <!-- Removed position: sticky to prevent overlapping on small screens -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      <div class="panel" style="animation-delay: 0.15s;">
+        <div class="panel-header">
+          <div class="panel-icon">📱</div>
+          <div>
+            <div class="panel-title" data-i18n="add.list.title">Configured Devices</div>
+            <div class="panel-sub" id="device-count-sub">Caricamento…</div>
+          </div>
+        </div>
+
+        <div id="device-list-container" style="max-height: 520px; overflow-y: auto; padding-right: 4px;">
+          <!-- populated by JS -->
+        </div>
+
+        <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--shelly-border);">
+          <a href="index.html" class="btn-save" style="display:block; text-align:center; text-decoration:none; padding:10px;" data-i18n="btn.back">
+            ← Dashboard
+          </a>
+        </div>
+      </div>
+
+      <!-- IMAGES FOLDER INFO -->
+      <div class="panel" style="animation-delay: 0.3s;">
+        <div class="panel-header">
+          <div class="panel-icon">🖼️</div>
+          <div>
+            <div class="panel-title" data-i18n="add.img.title">Images Folder</div>
+            <div class="panel-sub" data-i18n="add.img.sub">Add photos of your devices</div>
+          </div>
+        </div>
+        <div style="font-size:12px; color:var(--shelly-muted); line-height:1.8;">
+          <p style="margin-bottom:10px;" data-i18n="add.img.desc1">Save images in the images/ folder and use the name in the image field of the form.</p>
+          <p style="margin-bottom:8px;"><strong style="color:var(--shelly-text);" data-i18n="add.img.desc2">Recommended names:</strong></p>
+          <div style="font-family:monospace; font-size:11px; line-height:2; background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; color:#a5f3fc;">
+images/shelly-1.svg
+images/shelly-1pm.png
+images/shelly-2pm.svg
+images/shelly-plug-s.svg
+images/shelly-dimmer2.svg
+images/shelly-3em.svg
+images/shelly-trv.svg</div>
+          <p style="margin-top:10px;" data-i18n="add.img.desc3">📥 Download from: shelly.com — product pages → product images (PNG on transparent/white background)</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="translations.js"></script>
+<script src="devices.js"></script>
+<script>
+// ── LOCAL STORAGE INIT ─────────────────────────────────────────
+const localData = localStorage.getItem('shelly_devices');
+if (localData) {
+  try {
+    const parsed = JSON.parse(localData);
+    if (parsed && Array.isArray(parsed)) {
+      SHELLY_DEVICES.length = 0;
+      SHELLY_DEVICES.push(...parsed);
+    }
+  } catch(e) { console.error("Error parsing local storage", e); }
+}
+
+let selectedColor = '#FF6B00';
+
+document.addEventListener('DOMContentLoaded', () => {
+  const lBtn = document.querySelector(`.lang-btn[data-lang="${currentLang}"]`);
+  if (lBtn) lBtn.classList.add('active');
+
+  populateModelSelect();
+  populateCategorySelect();
+  renderDeviceList();
+});
+
+const originalSetLanguage = setLanguage;
+setLanguage = function(lang) {
+  originalSetLanguage(lang);
+  populateCategorySelect(); // Refresh labels
+  renderDeviceList(); // Refresh lists
+};
+
+function populateModelSelect() {
+  const sel = document.getElementById('f-model');
+  sel.innerHTML = '<option value="">...</option>';
+  SHELLY_MODELS.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m; opt.textContent = m;
+    sel.appendChild(opt);
+  });
+}
+
+function populateCategorySelect() {
+  const sel = document.getElementById('f-category');
+  sel.innerHTML = '<option value="">...</option>';
+  const dict = TRANSLATIONS[currentLang] || TRANSLATIONS['en'];
+  
+  Object.entries(CATEGORIES).forEach(([key, cat]) => {
+    const opt = document.createElement('option');
+    opt.value = key; 
+    opt.textContent = `${cat.emoji} ${dict['cat.' + key] || cat.label}`;
+    sel.appendChild(opt);
+  });
+}
+
+function renderDeviceList() {
+  const container = document.getElementById('device-list-container');
+  const sub = document.getElementById('device-count-sub');
+  const dict = TRANSLATIONS[currentLang];
+  
+  sub.textContent = `${SHELLY_DEVICES.length} ${dict['add.list.sub']}`;
+
+  if (!SHELLY_DEVICES.length) {
+    container.innerHTML = `<div style="text-align:center;padding:30px;color:var(--shelly-muted);font-size:13px;">${dict['add.list.empty']}</div>`;
+    return;
+  }
+
+  container.innerHTML = SHELLY_DEVICES.map(d => {
+    const cat = CATEGORIES[d.category] || { emoji: '⚙️' };
+    return `
+      <div class="device-list-item" onclick="window.open('http://${d.ip}','_blank')">
+        <div class="dli-emoji">${cat.emoji}</div>
+        <div class="dli-info">
+          <div class="dli-name">${d.name}</div>
+          <div class="dli-ip">http://${d.ip}</div>
+        </div>
+        <div class="dli-actions">
+          <button class="dli-btn dli-open" title="Open" onclick="event.stopPropagation();window.open('http://${d.ip}','_blank')">🔗</button>
+          <button class="dli-btn dli-del" title="Delete" onclick="event.stopPropagation();deleteDevice('${d.id}')">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function deleteDevice(id) {
+  const idx = SHELLY_DEVICES.findIndex(d => d.id === id);
+  if (idx !== -1) {
+    SHELLY_DEVICES.splice(idx, 1);
+    localStorage.setItem('shelly_devices', JSON.stringify(SHELLY_DEVICES));
+    renderDeviceList();
+    showToast('Device rimosso / Device removed');
+  }
+}
+
+function updatePreview() {
+  const ip = document.getElementById('f-ip').value.trim();
+  document.getElementById('ip-span').textContent = ip || '—';
+}
+
+function selectColor(color, el) {
+  selectedColor = color;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  document.getElementById('custom-color').value = color;
+}
+
+function saveDevice() {
+  const dict = TRANSLATIONS[currentLang];
+  const name     = document.getElementById('f-name').value.trim();
+  const model    = document.getElementById('f-model').value;
+  const category = document.getElementById('f-category').value;
+  const ip       = document.getElementById('f-ip').value.trim();
+  const room     = document.getElementById('f-room').value.trim();
+  const image    = document.getElementById('f-image').value.trim();
+  const notes    = document.getElementById('f-notes').value.trim().replace(/\n/g, ' ');
+
+  if (!name || !model || !category || !ip) {
+    showToast(dict['toast.reqFields']);
+    return;
+  }
+
+  // Validate IP format
+  const ipRx = /^(\d{1,3}\.){3}\d{1,3}$/;
+  if (!ipRx.test(ip)) { showToast(dict['toast.invIp']); return; }
+
+  const id = 'shelly-' + Math.random().toString(36).substr(2,6);
+  // Default to .svg generated by script if no explicit path
+  const imagePath = image || `images/${model.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')}.svg`;
+
+  const newDevice = {
+    id, name, model, category, ip, room, image: imagePath, color: selectedColor, notes
+  };
+
+  // Add to array and save
+  SHELLY_DEVICES.push(newDevice);
+  localStorage.setItem('shelly_devices', JSON.stringify(SHELLY_DEVICES));
+
+  showToast(dict['toast.genCode']); // We can reuse this toast msg or create a new one
+  clearForm();
+  renderDeviceList();
+}
+
+function clearForm() {
+  ['f-name','f-room','f-ip','f-image','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-model').value = '';
+  document.getElementById('f-category').value = '';
+  document.getElementById('ip-span').textContent = '—';
+}
+
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = '⚡ ' + msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+</script>
+</body>
+</html>
